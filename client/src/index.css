@@ -312,3 +312,52 @@ h1 { margin: 6px 0 1px; font-family: Georgia, "Times New Roman", serif; font-siz
 .dialog-card { padding: 26px 22px 22px; } .rules-dialog h2, .result-dialog h2 { font-size: 28px; } .rules-lede { font-size: 10px; } .rules-list p { font-size: 9px; } .rules-list { gap: 0; margin: 15px 0 17px; } .rules-list > div { padding: 10px 0 8px; } .result-dialog { padding: 29px 22px 23px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+
+/* Controles inspirados en la jerarquía de navegación del solitario, con identidad Mesa de Oro. */
+.top-action { position: relative; min-height: 31px; display: inline-flex; align-items: center; gap: 6px; padding: 0 7px; color: rgba(253,243,231,.7); border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 9px; font-weight: 650; white-space: nowrap; transition: color .18s, background .18s, border-color .18s; }
+.top-action svg { color: #dca968; }
+.top-action:hover, .top-action[aria-expanded="true"] { color: #fff0d8; background: rgba(253,243,231,.06); border-color: rgba(253,243,231,.1); }
+.top-action--primary { color: #3b1a18; background: linear-gradient(105deg,#e5a853,#cc873e); border-color: rgba(241,187,113,.85); }
+.top-action--primary svg { color: inherit; }
+.top-action--primary:hover { color: #321519; background: #f0b76b; }
+.menu-anchor { position: relative; }
+.quick-menu { position: absolute; z-index: 15; top: calc(100% + 5px); right: 0; min-width: 165px; padding: 5px; border: 1px solid rgba(229,168,83,.23); border-radius: 8px; background: #432029; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.quick-menu button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 5px; background: transparent; color: rgba(253,243,231,.82); text-align: left; font-size: 10px; }
+.quick-menu button:hover { color: #f4cf98; background: rgba(229,168,83,.1); }
+.card-point-value { position: absolute; z-index: 2; right: 4px; bottom: 4px; min-width: 17px; height: 17px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.8); border-radius: 50%; color: #fffaf0; background: rgba(50,20,25,.85); box-shadow: 0 1px 4px rgba(0,0,0,.45); font-family: Georgia,serif; font-size: 10px; font-weight: 700; line-height: 1; }
+.setup-dialog { width: min(100%, 540px); }
+.setup-dialog h2 { margin: 8px 0 9px; color: #fff0dd; font-family: Georgia,"Times New Roman",serif; font-size: 34px; line-height: 1.1; font-weight: 400; letter-spacing: -.6px; }
+.setup-section { margin-top: 22px; }
+.setting-label { display: block; margin-bottom: 9px; color: rgba(253,243,231,.5); font-size: 8px; font-weight: 750; letter-spacing: 1.15px; }
+.choice-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.choice-button { min-height: 38px; border: 1px solid rgba(253,243,231,.13); border-radius: 6px; color: rgba(253,243,231,.73); background: rgba(30,9,13,.19); font-size: 10px; font-weight: 650; transition: .18s; }
+.choice-button:hover { border-color: rgba(229,168,83,.45); color: #ffedcf; }
+.choice-button.is-active { border-color: rgba(229,168,83,.76); color: #f8d39c; background: rgba(229,168,83,.13); box-shadow: inset 0 0 0 1px rgba(229,168,83,.11); }
+.target-row { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.target-choice { font-family: Georgia,serif; font-size: 15px; font-weight: 500; }
+.setup-toggles { display: grid; margin-top: 19px; border-top: 1px solid rgba(253,243,231,.1); }
+.setting-toggle { min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(253,243,231,.08); cursor: pointer; }
+.setting-toggle span { display: grid; gap: 3px; }
+.setting-toggle b { color: rgba(253,243,231,.88); font-size: 10px; }
+.setting-toggle small { color: rgba(253,243,231,.48); font-size: 8px; }
+.setting-toggle input { appearance: none; position: relative; width: 34px; height: 19px; flex: 0 0 auto; border: 1px solid rgba(253,243,231,.2); border-radius: 999px; background: #392027; transition: background .18s,border-color .18s; cursor: pointer; }
+.setting-toggle input::after { content:""; position:absolute; left:2px; top:2px; width:13px; height:13px; border-radius:50%; background:#f4e5d0; transition:transform .18s; }
+.setting-toggle input:checked { border-color:#c9863b; background:#bc833c; }
+.setting-toggle input:checked::after { transform:translateX(15px); }
+.setting-toggle input:focus-visible { outline:2px solid #e5a853; outline-offset:3px; }
+.setup-start { width: 100%; margin-top: 19px; }
+.options-dialog { width: min(100%, 480px); }
+
+@media (max-width: 700px) {
+  .topbar { flex-wrap: wrap; gap: 5px; padding-block: 8px; }
+  .topbar-actions { width: 100%; justify-content: space-between; gap: 2px; }
+  .top-action { gap: 4px; padding-inline: 5px; font-size: 8px; }
+}
+@media (max-width: 390px) {
+  .top-action { gap: 3px; padding-inline: 4px; font-size: 7px; }
+  .top-action svg { width: 13px; height: 13px; }
+  .sound-toggle { gap: 3px; font-size: 8px; }
+  .sound-toggle .toggle-dot { width: 22px; }
+  .setup-dialog { padding: 25px 18px 19px; }
+}

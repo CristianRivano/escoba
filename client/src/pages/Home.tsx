@@ -11,7 +11,9 @@ import {
   Footprints,
   Gem,
   Layers3,
+  Menu,
   RotateCcw,
+  Settings2,
   Sparkles,
   Trophy,
   Volume2,
@@ -68,11 +70,17 @@ function Avatar({ side, active = false }: { side: Side; active?: boolean }) {
 
 export default function Home() {
   const [game, setGame] = useState<GameState>(() => createGame());
-  const [difficulty, setDifficulty] = useState<Difficulty>("Normal");
+  const [difficulty, setDifficulty] = useState<Difficulty>("Medio");
   const [soundOn, setSoundOn] = useState(true);
+  const [showValues, setShowValues] = useState(false);
+  const [autoSelect, setAutoSelect] = useState(false);
   const [selectedHand, setSelectedHand] = useState<string | null>(null);
   const [selectedTable, setSelectedTable] = useState<string[]>([]);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [newGameOpen, setNewGameOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [targetScore, setTargetScore] = useState(TARGET_SCORE);
   const playSound = useSound(soundOn);
 
   const chosenCard = game.hands.human.find((card) => card.id === selectedHand);
@@ -81,7 +89,7 @@ export default function Home() {
   const sum = possibleSum(chosenCard, game.table, selectedTable);
   const isValidCapture = Boolean(chosenCard && selectedTable.length && sum === 15);
   const mustCapture = validCombos.length > 0;
-  const canDiscard = Boolean(chosenCard && selectedTable.length === 0 && !mustCapture);
+  const canDiscard = Boolean(chosenCard && selectedTable.length === 0);
   const totals = handTotals(game);
   const myTurn = game.turn === "human" && game.status === "playing";
 
@@ -99,8 +107,11 @@ export default function Home() {
   function toggleHand(id: string) {
     if (!myTurn) return;
     playSound(500);
-    setSelectedHand((current) => (current === id ? null : id));
-    setSelectedTable([]);
+    const nextCardId = selectedHand === id ? null : id;
+    setSelectedHand(nextCardId);
+    const card = game.hands.human.find((item) => item.id === nextCardId);
+    const autoCombo = autoSelect && card ? combinationsThatMake15(card, game.table)[0] : undefined;
+    setSelectedTable(autoCombo?.map((item) => item.id) ?? []);
   }
 
   function toggleTable(id: string) {
@@ -125,14 +136,16 @@ export default function Home() {
   }
 
   function restart() {
-    setGame(createGame());
+    setGame(createGame({ human: 0, cpu: 0 }, 1, targetScore));
     setSelectedHand(null);
     setSelectedTable([]);
+    setNewGameOpen(false);
+    setMenuOpen(false);
     playSound(720);
   }
 
   function nextHand() {
-    setGame((current) => createGame(current.score, current.round + 1));
+    setGame((current) => createGame(current.score, current.round + 1, current.targetScore));
     setSelectedHand(null);
     setSelectedTable([]);
     playSound(710);
@@ -147,7 +160,7 @@ export default function Home() {
         ? "La IA está pensando…"
         : chosenCard
           ? mustCapture
-            ? `Encuentra la suma de 15 · suma actual ${sum}`
+            ? `Captura con 15 o descarta · suma actual ${sum}`
             : "No hay captura posible · deja tu carta en la mesa"
           : "Elige una carta de tu mano para comenzar";
 
@@ -173,7 +186,14 @@ export default function Home() {
         <header className="topbar">
           <div className="breadcrumbs"><span>JUEGOS DE MESA</span><ChevronRight size={12} /><b>ESCOBA</b></div>
           <div className="topbar-actions">
-            <button className="icon-button" type="button" onClick={() => setRulesOpen(true)} aria-label="Ver reglas" title="Reglas"><CircleHelp size={17} /></button>
+            <button className="top-action" type="button" onClick={() => setRulesOpen(true)}><CircleHelp size={15} /><span>Ayuda</span></button>
+            <button className="top-action" type="button" onClick={() => document.getElementById("score-column")?.scrollIntoView({ behavior: "smooth", block: "start" })}><Trophy size={14} /><span>Puntos</span></button>
+            <button className="top-action top-action--primary" type="button" onClick={() => setNewGameOpen(true)}><RotateCcw size={14} /><span>Nuevo</span></button>
+            <div className="menu-anchor">
+              <button className="top-action" type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><Menu size={15} /><span>Menú</span></button>
+              {menuOpen && <div className="quick-menu"><button type="button" onClick={() => { setRulesOpen(true); setMenuOpen(false); }}>Cómo jugar</button><button type="button" onClick={() => { setOptionsOpen(true); setMenuOpen(false); }}>Preferencias</button><button type="button" onClick={restart}>Reiniciar partida</button></div>}
+            </div>
+            <button className="top-action" type="button" onClick={() => setOptionsOpen(true)}><Settings2 size={15} /><span>Opciones</span></button>
             <span className="topbar-divider" />
             <button className="sound-toggle" type="button" onClick={() => setSoundOn((value) => !value)} aria-pressed={soundOn}>
               {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}<span>Sonido</span><i className={soundOn ? "toggle-dot is-on" : "toggle-dot"} />
@@ -189,7 +209,7 @@ export default function Home() {
                 <h1>Escoba<span className="title-period">.</span></h1>
                 <p className="game-subtitle">Una partida tranquila. Una mesa llena de posibilidades.</p>
               </div>
-              <div className="round-chip"><span className="round-chip-icon"><Gem size={16} /></span><span><small>MANO</small><b>{String(game.round).padStart(2, "0")}</b></span><span className="round-chip-line" /><span className="round-chip-score">A {TARGET_SCORE}</span></div>
+              <div className="round-chip"><span className="round-chip-icon"><Gem size={16} /></span><span><small>MANO</small><b>{String(game.round).padStart(2, "0")}</b></span><span className="round-chip-line" /><span className="round-chip-score">A {game.targetScore}</span></div>
             </div>
 
             <div className={`opponent-strip${game.turn === "cpu" && game.status === "playing" ? " opponent-strip--active" : ""}`}>
@@ -210,7 +230,7 @@ export default function Home() {
                   <div className="table-cards">
                     {game.table.map((card) => (
                       <div className="table-card-slot" key={card.id}>
-                        <PlayingCard card={card} selected={selectedTable.includes(card.id)} disabled={!myTurn || !chosenCard} onClick={() => toggleTable(card.id)} />
+                        <PlayingCard card={card} showValue={showValues} selected={selectedTable.includes(card.id)} disabled={!myTurn || !chosenCard} onClick={() => toggleTable(card.id)} />
                         {selectedTable.includes(card.id) && <span className="table-selected-check"><Check size={11} /></span>}
                       </div>
                     ))}
@@ -236,7 +256,7 @@ export default function Home() {
               </div>
               <div className="hand-cards" aria-label="Tu mano">
                 {game.hands.human.length ? game.hands.human.map((card, index) => (
-                  <PlayingCard key={card.id} card={card} selected={selectedHand === card.id} disabled={!myTurn} onClick={() => toggleHand(card.id)} />
+                  <PlayingCard key={card.id} card={card} showValue={showValues} selected={selectedHand === card.id} disabled={!myTurn} onClick={() => toggleHand(card.id)} />
                 )) : <span className="empty-hand">{game.status === "playing" ? "Repartiendo la próxima mano…" : "Sin cartas en la mano"}</span>}
               </div>
             </div>
@@ -258,16 +278,16 @@ export default function Home() {
                 <span>{actionLabel}</span><ChevronRight size={17} />
               </button>
             </div>
-            {selectedHand && mustCapture && !isValidCapture && <p className="capture-tip">Tu {cardLabel(chosenCard!)} necesita combinarse con cartas de la mesa para sumar exactamente 15.</p>}
+            {selectedHand && mustCapture && !isValidCapture && <p className="capture-tip">Puedes combinar tu {cardLabel(chosenCard!)} para sumar 15 o dejarla en la mesa.</p>}
 
             <div className="table-footnote"><span><Clock3 size={13} /> PARTIDA LOCAL</span><span>La suerte favorece a quien sabe contar.</span><button type="button" onClick={restart}><RotateCcw size={13} />Nueva partida</button></div>
           </section>
 
-          <aside className="score-column">
+          <aside className="score-column" id="score-column">
             <div className="score-card">
               <div className="score-card-heading"><span className="section-overline">LA PARTIDA</span><button className="score-reset" type="button" onClick={restart} title="Reiniciar partida" aria-label="Reiniciar partida"><RotateCcw size={14} /></button></div>
-              <div className="score-goal"><span>GANA QUIEN LLEGUE A</span><b>{TARGET_SCORE}<small> pts</small></b></div>
-              <div className="goal-track"><i style={{ width: `${Math.min((game.score.human / TARGET_SCORE) * 100, 100)}%` }} /><span /></div>
+              <div className="score-goal"><span>GANA QUIEN LLEGUE A</span><b>{game.targetScore}<small> pts</small></b></div>
+              <div className="goal-track"><i style={{ width: `${Math.min((game.score.human / game.targetScore) * 100, 100)}%` }} /><span /></div>
               <div className="score-row"><span><span className="score-dot score-dot--human" />Tú</span><b>{game.score.human}</b></div>
               <div className="score-row"><span><span className="score-dot score-dot--cpu" />La casa</span><b>{game.score.cpu}</b></div>
               <div className="score-card-divider" />
@@ -284,7 +304,8 @@ export default function Home() {
               <div className="scoring-line"><span className="scoring-icon"><Layers3 size={14} /></span><span>Más cartas</span><b>+1</b></div>
               <div className="scoring-line"><span className="scoring-icon"><Coins size={14} /></span><span>Más oros</span><b>+1</b></div>
               <div className="scoring-line"><span className="scoring-icon scoring-icon--gold">7</span><span>Siete de oros</span><b>+1</b></div>
-              <div className="scoring-line"><span className="scoring-icon"><Crown size={14} /></span><span>Primera</span><b>+1</b></div>
+              <div className="scoring-line"><span className="scoring-icon"><Crown size={14} /></span><span>Todos los sietes</span><b>+1</b></div>
+              <div className="scoring-line"><span className="scoring-icon scoring-icon--gold">7</span><span>Más sietes</span><b>+1</b></div>
               <div className="scoring-line"><span className="scoring-icon"><Sparkles size={14} /></span><span>Cada Escoba</span><b>+1</b></div>
               <button type="button" className="rules-link" onClick={() => setRulesOpen(true)}>Ver reglas y valores <ChevronRight size={14} /></button>
             </div>
@@ -293,7 +314,7 @@ export default function Home() {
               <div className="difficulty-title"><span className="difficulty-icon"><Bot size={16} /></span><div><div>Juegas contra</div><b>La casa</b></div></div>
               <label htmlFor="difficulty">DIFICULTAD</label>
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
-                <option>Fácil</option><option>Normal</option><option>Experta</option>
+                <option>Fácil</option><option>Medio</option><option>Difícil</option>
               </select>
               <p>La casa nunca juega dos veces igual.</p>
             </div>
@@ -308,13 +329,53 @@ export default function Home() {
         <footer className="page-footer"><span><span className="footer-spark">✦</span> HECHA PARA UNA BUENA SOBREMESA</span><span>Baraja española · Suma 15 · Buena suerte</span></footer>
       </main>
 
+      {newGameOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setNewGameOpen(false); }}>
+          <section className="dialog-card setup-dialog" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+            <button type="button" className="dialog-close" onClick={() => setNewGameOpen(false)} aria-label="Cerrar configuración"><X size={17} /></button>
+            <div className="eyebrow result-eyebrow">PREPARA LA MESA</div>
+            <h2 id="setup-title">Nueva partida</h2>
+            <p className="rules-lede">Elige cómo quieres jugar. Baraja española de 40 cartas, dos jugadores y capturas de 15.</p>
+            <div className="setup-section">
+              <span className="setting-label">DIFICULTAD</span>
+              <div className="choice-row">{(["Fácil", "Medio", "Difícil"] as Difficulty[]).map((level) => <button key={level} type="button" className={`choice-button${difficulty === level ? " is-active" : ""}`} aria-pressed={difficulty === level} onClick={() => setDifficulty(level)}>{level}</button>)}</div>
+            </div>
+            <div className="setup-section">
+              <span className="setting-label">OBJETIVO DE PUNTOS</span>
+              <div className="choice-row target-row">{[11, 21, 31, 41].map((points) => <button key={points} type="button" className={`choice-button target-choice${targetScore === points ? " is-active" : ""}`} aria-pressed={targetScore === points} onClick={() => setTargetScore(points)}>{points}</button>)}</div>
+            </div>
+            <div className="setup-toggles">
+              <label className="setting-toggle"><span><b>Mostrar valores</b><small>Ver el valor de cada carta en la mesa</small></span><input type="checkbox" checked={showValues} onChange={(event) => setShowValues(event.target.checked)} /></label>
+              <label className="setting-toggle"><span><b>Seleccionar automáticamente</b><small>Marcar una combinación válida al elegir carta</small></span><input type="checkbox" checked={autoSelect} onChange={(event) => setAutoSelect(event.target.checked)} /></label>
+            </div>
+            <button className="play-button setup-start" type="button" onClick={restart}>Empezar partida <ChevronRight size={17} /></button>
+          </section>
+        </div>
+      )}
+
+      {optionsOpen && (
+        <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setOptionsOpen(false); }}>
+          <section className="dialog-card setup-dialog options-dialog" role="dialog" aria-modal="true" aria-labelledby="options-title">
+            <button type="button" className="dialog-close" onClick={() => setOptionsOpen(false)} aria-label="Cerrar opciones"><X size={17} /></button>
+            <div className="eyebrow result-eyebrow">PREFERENCIAS DE MESA</div>
+            <h2 id="options-title">Opciones</h2>
+            <div className="setup-toggles">
+              <label className="setting-toggle"><span><b>Mostrar valores</b><small>Ver el valor de cada carta</small></span><input type="checkbox" checked={showValues} onChange={(event) => setShowValues(event.target.checked)} /></label>
+              <label className="setting-toggle"><span><b>Seleccionar automáticamente</b><small>Marcar una combinación de 15 si existe</small></span><input type="checkbox" checked={autoSelect} onChange={(event) => setAutoSelect(event.target.checked)} /></label>
+              <label className="setting-toggle"><span><b>Sonido</b><small>Sonidos breves al jugar y capturar</small></span><input type="checkbox" checked={soundOn} onChange={(event) => setSoundOn(event.target.checked)} /></label>
+            </div>
+            <button className="play-button setup-start" type="button" onClick={() => setOptionsOpen(false)}>Guardar opciones <Check size={16} /></button>
+          </section>
+        </div>
+      )}
+
       {(game.status === "hand-over" || game.status === "match-over") && (
         <div className="modal-backdrop result-backdrop" role="presentation">
           <section className="dialog-card result-dialog" role="dialog" aria-modal="true" aria-labelledby="result-title">
             <button type="button" className="dialog-close" onClick={restart} aria-label="Cerrar"><X size={17} /></button>
             <span className="result-icon">{game.status === "match-over" ? <Trophy size={28} /> : <Crown size={28} />}</span>
             <div className="eyebrow result-eyebrow">{game.status === "match-over" ? "PARTIDA TERMINADA" : `MANO ${String(game.round).padStart(2, "0")} TERMINADA`}</div>
-            <h2 id="result-title">{game.status === "match-over" ? (game.score.human >= TARGET_SCORE ? "¡La mesa es tuya!" : "La casa se lleva la partida") : "Se cuentan los puntos."}</h2>
+            <h2 id="result-title">{game.status === "match-over" ? (game.score.human >= game.targetScore ? "¡La mesa es tuya!" : "La casa se lleva la partida") : "Se cuentan los puntos."}</h2>
             <p>{game.status === "match-over" ? game.notice : `Sumas ${game.handPoints.human} ${game.handPoints.human === 1 ? "punto" : "puntos"} esta mano; la casa, ${game.handPoints.cpu}. Vas ${game.score.human} a ${game.score.cpu}.`}</p>
             <div className="result-scores"><div><span>TÚ</span><b>{game.score.human}</b></div><i>—</i><div><span>LA CASA</span><b>{game.score.cpu}</b></div></div>
             {game.status === "hand-over" ? <button className="play-button result-button" type="button" onClick={nextHand}>Jugar la mano {game.round + 1}<ChevronRight size={17} /></button> : <button className="play-button result-button" type="button" onClick={restart}>Otra partida <RotateCcw size={16} /></button>}
@@ -330,10 +391,11 @@ export default function Home() {
             <h2 id="rules-title">¿Cómo se juega?</h2>
             <p className="rules-lede">Juega una carta de tu mano. Si su valor, junto con una o varias cartas de la mesa, suma exactamente <b>15</b>, las capturas.</p>
             <div className="rules-list">
-              <div><span>01</span><p><b>Haz quince.</b> Las figuras valen 8 (sota), 9 (caballo) y 10 (rey). Si no puedes capturar, dejas una carta en la mesa.</p></div>
-              <div><span>02</span><p><b>Haz Escoba.</b> Si tu captura limpia la mesa, consigues una Escoba: vale 1 punto al final de la mano.</p></div>
-              <div><span>03</span><p><b>Cuenta la mano.</b> Suma 1 punto por más cartas, más oros, el siete de oros y la mejor primera. Cada empate se queda sin punto.</p></div>
-              <div><span>04</span><p><b>Llega a 15.</b> Las cartas se reparten de tres en tres hasta agotar la baraja; gana la partida quien alcanza primero 15 puntos.</p></div>
+              <div><span>01</span><p><b>Haz quince.</b> Las figuras valen 8 (sota), 9 (caballo) y 10 (rey). Puedes capturar con cartas que sumen 15 o descartar una carta en la mesa.</p></div>
+              <div><span>02</span><p><b>Haz Escoba.</b> Si limpias la mesa antes de la última jugada, consigues 1 punto al final de la mano. En el turno final, limpiar no suma Escoba.</p></div>
+              <div><span>03</span><p><b>Cuenta la mano.</b> Un punto por mayoría de cartas, mayoría de oros, siete de oros, todos los sietes y mayoría de sietes. Los empates no puntúan; cada Escoba vale 1.</p></div>
+              <div><span>04</span><p><b>Reparte y recoge.</b> Al vaciarse ambas manos, reparte tres cartas a cada jugador mientras queden en el mazo. Al final, quien hizo la última captura recoge las cartas sobrantes de la mesa.</p></div>
+              <div><span>05</span><p><b>Llega a la meta.</b> Gana quien alcance primero el objetivo seleccionado: {game.targetScore} puntos.</p></div>
             </div>
             <button className="play-button rules-dismiss" type="button" onClick={() => setRulesOpen(false)}>Entendido <Check size={16} /></button>
           </section>

@@ -1,6 +1,6 @@
 export type Suit = "oros" | "copas" | "espadas" | "bastos";
 export type Side = "human" | "cpu";
-export type Difficulty = "Fácil" | "Normal" | "Experta";
+export type Difficulty = "Fácil" | "Medio" | "Difícil";
 export type GameStatus = "playing" | "hand-over" | "match-over";
 
 export interface CardData {
@@ -21,6 +21,7 @@ export interface GameState {
   lastCapturer: Side | null;
   status: GameStatus;
   round: number;
+  targetScore: number;
   handPoints: Record<Side, number>;
   events: string[];
   notice: string;
@@ -28,7 +29,7 @@ export interface GameState {
 
 export const SUITS: Suit[] = ["oros", "copas", "espadas", "bastos"];
 export const RANKS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
-export const TARGET_SCORE = 15;
+export const TARGET_SCORE = 21;
 
 export const SUIT_NAMES: Record<Suit, string> = {
   oros: "oros",
@@ -72,10 +73,25 @@ function deal(deck: CardData[]) {
     remaining = remaining.slice(count);
     return cards;
   };
-  return { deck: remaining, human: take(3), cpu: take(3), table: take(4) };
+  const human = take(3);
+  const cpu = take(3);
+  const table = take(4);
+  return { deck: remaining, human, cpu, table };
 }
 
-export function createGame(score: Record<Side, number> = { human: 0, cpu: 0 }, round = 1): GameState {
+function dealNextHands(deck: CardData[]) {
+  let remaining = [...deck];
+  const take = (count: number) => {
+    const cards = remaining.slice(0, count);
+    remaining = remaining.slice(count);
+    return cards;
+  };
+  const human = take(3);
+  const cpu = take(3);
+  return { deck: remaining, human, cpu };
+}
+
+export function createGame(score: Record<Side, number> = { human: 0, cpu: 0 }, round = 1, targetScore = TARGET_SCORE): GameState {
   const dealt = deal(shuffled(freshDeck()));
   return {
     deck: dealt.deck,
@@ -88,6 +104,7 @@ export function createGame(score: Record<Side, number> = { human: 0, cpu: 0 }, r
     lastCapturer: null,
     status: "playing",
     round,
+    targetScore,
     handPoints: { human: 0, cpu: 0 },
     events: ["La mesa está servida. Empiezas tú."],
     notice: "Elige una carta de tu mano.",
@@ -110,24 +127,6 @@ export function combinationsThatMake15(card: CardData, table: CardData[]): CardD
   return answers;
 }
 
-function primieraValue(rank: number) {
-  if (rank === 7) return 21;
-  if (rank === 6) return 18;
-  if (rank === 1) return 16;
-  if (rank === 5) return 15;
-  if (rank === 4) return 14;
-  if (rank === 3) return 13;
-  if (rank === 2) return 12;
-  return 10;
-}
-
-function primiera(cards: CardData[]) {
-  return SUITS.reduce((total, suit) => {
-    const best = cards.filter((card) => card.suit === suit).reduce((max, card) => Math.max(max, primieraValue(card.rank)), 0);
-    return total + best;
-  }, 0);
-}
-
 function handScoring(captured: Record<Side, CardData[]>, brooms: Record<Side, number>) {
   const points = { human: brooms.human, cpu: brooms.cpu };
   const h = captured.human;
@@ -140,10 +139,12 @@ function handScoring(captured: Record<Side, CardData[]>, brooms: Record<Side, nu
   else if (cCoins > hCoins) points.cpu++;
   if (h.some((card) => card.suit === "oros" && card.rank === 7)) points.human++;
   if (c.some((card) => card.suit === "oros" && card.rank === 7)) points.cpu++;
-  const hPrimiera = primiera(h);
-  const cPrimiera = primiera(c);
-  if (hPrimiera > cPrimiera) points.human++;
-  else if (cPrimiera > hPrimiera) points.cpu++;
+  const hSevens = h.filter((card) => card.rank === 7).length;
+  const cSevens = c.filter((card) => card.rank === 7).length;
+  if (hSevens === 4) points.human++;
+  if (cSevens === 4) points.cpu++;
+  if (hSevens > cSevens) points.human++;
+  else if (cSevens > hSevens) points.cpu++;
   return points;
 }
 
@@ -155,7 +156,7 @@ function finishHand(state: GameState, captured: Record<Side, CardData[]>, brooms
     human: state.score.human + handPoints.human,
     cpu: state.score.cpu + handPoints.cpu,
   };
-  const winner = score.human >= TARGET_SCORE ? "Tú" : score.cpu >= TARGET_SCORE ? "La IA" : null;
+  const winner = score.human >= state.targetScore ? "Tú" : score.cpu >= state.targetScore ? "La IA" : null;
   const details = `Mano ${state.round} cerrada: ${handPoints.human} punto${handPoints.human === 1 ? "" : "s"} para ti y ${handPoints.cpu} para la IA.`;
   return {
     ...state,
@@ -176,12 +177,12 @@ function continueDealing(state: GameState, acting: Side): GameState {
   const nextTurn = acting === "human" ? "cpu" : "human";
   if (state.hands.human.length || state.hands.cpu.length) return { ...state, turn: nextTurn };
   if (state.deck.length) {
-    const next = deal(state.deck);
+    const next = dealNextHands(state.deck);
     return {
       ...state,
       deck: next.deck,
       hands: { human: next.human, cpu: next.cpu },
-      table: next.table,
+      table: state.table,
       turn: nextTurn,
       events: [`Se reparten tres cartas nuevas a cada lado.`, ...state.events].slice(0, 5),
       notice: nextTurn === "human" ? "Nuevas cartas. Tu turno." : "Nuevas cartas. La IA juega.",
@@ -198,7 +199,6 @@ export function playCard(state: GameState, side: Side, playedId: string, capture
   if (selected.length !== captureIds.length) return state;
   const sum = played.points + selected.reduce((total, card) => total + card.points, 0);
   if (selected.length && sum !== 15) return state;
-  if (!selected.length && combinationsThatMake15(played, state.table).length) return state;
 
   const hands = { ...state.hands, [side]: state.hands[side].filter((card) => card.id !== playedId) };
   let table = [...state.table];
@@ -214,11 +214,12 @@ export function playCard(state: GameState, side: Side, playedId: string, capture
     captured[side] = [...captured[side], played, ...selected];
     lastCapturer = side;
     const cleared = table.length === 0;
-    if (cleared) brooms[side]++;
+    const finalMove = hands.human.length === 0 && hands.cpu.length === 0 && state.deck.length === 0;
+    if (cleared && !finalMove) brooms[side]++;
     const actor = side === "human" ? "Tú" : "La IA";
-    const line = `${actor} captura ${selected.length + 1} cartas${cleared ? " y hace Escoba" : ""}.`;
+    const line = `${actor} captura ${selected.length + 1} cartas${cleared && !finalMove ? " y hace Escoba" : cleared ? " y limpia la mesa" : ""}.`;
     events = [line, ...events].slice(0, 5);
-    notice = cleared ? `${actor === "Tú" ? "¡Escoba!" : "La IA hizo Escoba."}` : `${actor} captura con 15.`;
+    notice = cleared && !finalMove ? `${actor === "Tú" ? "¡Escoba!" : "La IA hizo Escoba."}` : cleared ? `${actor} limpia la mesa al final de la partida.` : `${actor} captura con 15.`;
   } else {
     table.push(played);
     notice = side === "human" ? "Carta a la mesa. Turno de la IA." : "La IA deja una carta. Te toca.";
@@ -246,7 +247,7 @@ export function computerMove(state: GameState, difficulty: Difficulty): GameStat
   }));
   let choice = scored[0];
   if (difficulty === "Fácil") choice = scored[Math.floor(Math.random() * scored.length)];
-  else if (difficulty === "Normal") {
+  else if (difficulty === "Medio") {
     const pool = [...scored].sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.ceil(scored.length / 2)));
     choice = pool[Math.floor(Math.random() * pool.length)];
   } else choice = [...scored].sort((a, b) => b.score - a.score)[0];
