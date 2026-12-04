@@ -28,7 +28,7 @@ export default function PlayingCard({ card, hidden = false, selected = false, co
       {hidden ? (
         <span className="card-back-mark" aria-hidden="true"><span>✦</span><i>✦</i><b>✦</b></span>
       ) : (
-        <img className="card-sprite" src={`/cards/${card!.suit}-${card!.rank}.webp`} alt="" draggable={false} />
+        <img className="card-sprite" src={`${import.meta.env.BASE_URL}cards/${card!.suit}-${card!.rank}.webp`} alt="" draggable={false} />
       )}
       {!hidden && card && showValue && <span className="card-point-value">{card.points}</span>}
       {selected && <span className="card-select-mark" aria-hidden="true">✓</span>}
