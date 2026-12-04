@@ -76,6 +76,7 @@ export default function Home() {
   const playSound = useSound(soundOn);
 
   const chosenCard = game.hands.human.find((card) => card.id === selectedHand);
+  const selectedTableCards = game.table.filter((card) => selectedTable.includes(card.id));
   const validCombos = chosenCard ? combinationsThatMake15(chosenCard, game.table) : [];
   const sum = possibleSum(chosenCard, game.table, selectedTable);
   const isValidCapture = Boolean(chosenCard && selectedTable.length && sum === 15);
@@ -242,8 +243,16 @@ export default function Home() {
 
             <div className="play-controls">
               <div className="selection-note">
-                <span className="sum-badge"><b>{selectedHand ? sum : "—"}</b><small> / 15</small></span>
-                <span>{selectedHand ? (isValidCapture ? "¡Suma exacta!" : mustCapture ? "Sigue eligiendo cartas" : "Sin captura posible") : "Una carta puede abrirlo todo"}</span>
+                <div className="selection-math" aria-live="polite">
+                  <span className="math-label">SUMATORIA · OBJETIVO 15</span>
+                  <span className="math-equation">
+                    {chosenCard ? <>
+                      <b>{chosenCard.points}</b>
+                      {selectedTableCards.map((card) => <span className="math-operand" key={card.id}><i>+</i><b>{card.points}</b></span>)}
+                      <i>=</i><strong className={isValidCapture ? "math-total is-exact" : "math-total"}>{sum}</strong><small>/ 15</small>
+                    </> : <span className="math-empty">Selecciona tu carta para empezar</span>}
+                  </span>
+                </div>
               </div>
               <button className="play-button" type="button" onClick={confirmPlay} disabled={!myTurn || (!isValidCapture && !canDiscard)}>
                 <span>{actionLabel}</span><ChevronRight size={17} />

@@ -195,10 +195,17 @@ h1 { margin: 6px 0 1px; font-family: Georgia, "Times New Roman", serif; font-siz
 .card-select-mark { position: absolute; z-index: 2; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; color: #351a18; background: #f5bf73; border: 1px solid #fff3df; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 
 .play-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; }
-.selection-note { display: flex; align-items: center; gap: 9px; color: rgba(253, 243, 231, .62); font-size: 9px; min-width: 0; }
-.sum-badge { display: flex; align-items: baseline; gap: 1px; padding: 7px 9px; border: 1px solid rgba(229, 168, 83, .28); border-radius: 6px; background: rgba(82, 33, 41, .76); white-space: nowrap; }
-.sum-badge b { color: #f4c782; font-family: Georgia, serif; font-size: 16px; font-weight: 500; }
-.sum-badge small { color: rgba(247, 222, 193, .55); font-size: 8px; }
+.selection-note { display: flex; align-items: center; flex: 1; gap: 9px; color: rgba(253, 243, 231, .62); font-size: 9px; min-width: 0; }
+.selection-math { display: grid; gap: 4px; min-width: 0; }
+.math-label { color: rgba(253, 243, 231, .48); font-size: 7px; font-weight: 750; letter-spacing: 1.05px; }
+.math-equation { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; color: rgba(253, 243, 231, .62); font-family: Georgia, serif; font-size: 13px; }
+.math-equation > b, .math-operand b { color: #f4d3a2; font-weight: 500; }
+.math-operand { display: inline-flex; align-items: baseline; gap: 4px; }
+.math-operand i, .math-equation > i { color: #d19b5d; font-style: normal; font-size: 11px; }
+.math-total { color: #f4d3a2; font-size: 16px; font-weight: 600; }
+.math-total.is-exact { color: #eac06e; text-shadow: 0 0 9px rgba(234, 192, 110, .28); }
+.math-equation small { color: rgba(247, 222, 193, .55); font-family: "Avenir Next", Avenir, sans-serif; font-size: 8px; }
+.math-empty { color: rgba(253, 243, 231, .58); font-family: "Avenir Next", Avenir, sans-serif; font-size: 8px; }
 .play-button { min-height: 39px; min-width: 180px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 14px; border: 1px solid #f1bb71; border-radius: 6px; background: linear-gradient(105deg, #e5a853, #cc873e); color: #3b1a18; font-size: 10px; letter-spacing: .1px; font-weight: 750; box-shadow: 0 4px 12px rgba(121, 57, 27, .2), inset 0 1px rgba(255,255,255,.3); transition: transform .18s, filter .18s, opacity .18s; }
 .play-button:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.08); }
 .play-button:disabled { cursor: not-allowed; opacity: .44; box-shadow: none; border-color: rgba(229,168,83,.36); }
