@@ -181,7 +181,7 @@ h1 { margin: 6px 0 1px; font-family: Georgia, "Times New Roman", serif; font-siz
 .hand-cards { width: 100%; display: flex; justify-content: center; align-items: center; gap: clamp(13px, 2.2vw, 23px); min-height: 57px; }
 .empty-hand { color: rgba(253,243,231,.53); font-size: 10px; }
 .playing-card { --card-w: 66px; position: relative; display: block; padding: 0; width: var(--card-w); aspect-ratio: .625; flex: 0 0 auto; overflow: hidden; border: 1px solid rgba(86, 47, 35, .32); border-radius: 5px; background: #fbf3e5; box-shadow: 0 2px 6px rgba(23, 17, 12, .24), 0 0 0 1px rgba(255, 255, 255, .1); transition: transform .19s cubic-bezier(.2,.8,.2,1), box-shadow .2s, border-color .2s; }
-.card-sprite { position: absolute; inset: 0; display: block; background-image: url("/assets/baraja-espanola.svg"); background-size: 1000% 400%; background-position: var(--sprite-x) var(--sprite-y); background-repeat: no-repeat; }
+.card-sprite { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: fill; }
 .playing-card:disabled { opacity: 1; }
 .playing-card.is-actionable:not(:disabled):hover { transform: translateY(-5px) rotate(-1deg); box-shadow: 0 7px 17px rgba(18, 12, 10, .33), 0 0 0 1px rgba(229, 168, 83, .5); }
 .playing-card.is-actionable:not(:disabled) { cursor: pointer; }
